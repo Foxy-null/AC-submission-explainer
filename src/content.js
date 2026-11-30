@@ -141,13 +141,8 @@ async function generateTemplate(pattern) {
 }
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
-	console.log("メッセージ受信:", request);
-
 	if (request.action === 'generateTemplate') {
-		generateTemplate(request.template).then(result => {
-			console.log("生成結果:", result);
-			sendResponse(result);
-		}).catch(error => {
+		generateTemplate(request.template).then(sendResponse).catch(error => {
 			console.error("生成エラー:", error);
 			sendResponse({ success: false, error: error.message });
 		});
