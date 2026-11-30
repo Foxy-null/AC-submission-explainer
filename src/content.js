@@ -1,18 +1,5 @@
 console.log('初期化完了')
 
-async function loadExternalScripts() {
-
-	console.log('Turndown.jsをロード');
-	if (!window.TurndownService) {
-		const turndownScript = document.createElement('script');
-		turndownScript.src = chrome.runtime.getURL('turndown.min.js');
-		document.head.appendChild(turndownScript);
-		await new Promise(resolve => turndownScript.onload = resolve);
-	}
-
-	console.log('Turndown.jsロード後:', window.TurndownService);
-}
-
 function getSubmittedCode() {
 	const codeElement = document.querySelector('pre[id^="for_copy"]');
 	if (!codeElement) {
@@ -22,25 +9,14 @@ function getSubmittedCode() {
 }
 
 function getProblemUrl() {
-	const links = Array.from(document.querySelectorAll('a')).filter(link => {
-		const href = link.getAttribute('href');
-		return href && href.includes('/contests/') && href.includes('/tasks/');
-	});
-
-	const urls = links.map(link => link.getAttribute('href'));
-	if (!links) {
-		throw new Error('問題リンクが見つかりません');
-	}
-	return urls;
+	const link = document.querySelector('a[href*="/contests/"][href*="/tasks/"]');
+	if (!link) throw new Error('問題リンクが見つかりません');
+	return link.href;
 }
 
 function getContestNameFromUrl(url) {
-	const urlString = Array.isArray(url) ? url[0] : url;
-
-	console.log('処理するURL:', urlString);
-
 	const contestPattern = /\/contests\/([^\/]+)/;
-	const match = urlString.match(contestPattern);
+	const match = url.match(contestPattern);
 
 	if (match && match[1]) {
 		console.log('抽出されたコンテスト名:', match[1]);
@@ -138,41 +114,26 @@ async function getProblemStatement(problemUrl) {
 }
 
 
-async function generateTemplate() {
+async function generateTemplate(pattern) {
 	try {
-		console.log('外部スクリプトを読み込み中...');
-		await loadExternalScripts();
+		const values = {};
+		if (pattern.includes('{{提出コード}}')) values.提出コード = getSubmittedCode();
 
-		console.log('提出コードを取得中...');
-		const code = getSubmittedCode();
+		if (pattern.includes('{{問題名}}') || pattern.includes('{{問題記号}}')) {
+			const { problemName, problemAlphabet } = getContestAndProblemName();
+			values.問題名 = problemName;
+			values.問題記号 = problemAlphabet;
+		}
+		if (pattern.includes('{{コンテスト名}}') || pattern.includes('{{問題文}}')) {
+			const url = getProblemUrl();
+			if (pattern.includes('{{コンテスト名}}')) values.コンテスト名 = getContestNameFromUrl(url).contestName;
+			if (pattern.includes('{{問題文}}')) values.問題文 = await getProblemStatement(url);
+		}
 
-		console.log('問題URLを取得中...');
-		const problemUrl = getProblemUrl();
-
-		console.log('コンテスト名を取得中...');
-		const { contestName } = getContestNameFromUrl(problemUrl);
-
-		console.log('問題名を取得中...');
-		const { problemAlphabet, problemName } = getContestAndProblemName();
-
-		console.log('問題文を取得中...');
-		const problemStatement = await getProblemStatement(problemUrl);
-
-		console.log('プロンプトを生成中...');
-		const template = `${contestName}の${problemAlphabet}問題(${problemName})の問題文を、一緒に与えられる提出コードをもとに分かりやすく解説してください。
-
-### 解説してほしいコード
-\`\`\`
-${code}
-\`\`\`
-
-${problemStatement}`;
-
-		console.log('クリップボードにコピー中...');
-		console.log(template);
-
-		console.log('完了！');
-		return { success: true, template: template };
+		const template = pattern.replace(/\{\{([^{}]+)\}\}/g, (token, name) =>
+			Object.hasOwn(values, name) ? values[name] : token
+		);
+		return { success: true, template };
 	} catch (error) {
 		console.log(`エラー: ${error.message}`);
 		return { success: false, error: error.message };
@@ -180,13 +141,8 @@ ${problemStatement}`;
 }
 
 chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
-	console.log("メッセージ受信:", request);
-
 	if (request.action === 'generateTemplate') {
-		generateTemplate().then(result => {
-			console.log("生成結果:", result);
-			sendResponse(result);
-		}).catch(error => {
+		generateTemplate(request.template).then(sendResponse).catch(error => {
 			console.error("生成エラー:", error);
 			sendResponse({ success: false, error: error.message });
 		});

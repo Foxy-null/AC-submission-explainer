@@ -1,0 +1,62 @@
+:root {
+	color-scheme: light;
+	font: 16px/1.6 system-ui, sans-serif;
+	color: #23342e;
+	background: #f6f8f7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px max(24px, calc((100% - 760px) / 2));
+	background: white;
+	border-bottom: 1px solid #dbe3df;
+	font-size: 15px;
+	font-weight: 650;
+	white-space: nowrap;
+}
+main { width: min(760px, calc(100% - 32px)); margin: 32px auto; }
+h1 { margin: 0; font-size: 28px; }
+p { margin: 5px 0 0; color: #51615a; font-size: 14px; }
+form {
+	margin-top: 22px;
+	padding: clamp(16px, 4vw, 28px);
+	background: white;
+	border: 1px solid #dbe3df;
+	border-radius: 12px;
+}
+fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
+label, h2 { margin: 0; font-size: 15px; font-weight: 650; }
+textarea {
+	display: block;
+	width: 100%;
+	margin-top: 8px;
+	padding: 14px 16px;
+	resize: vertical;
+	border: 1px solid #aebeb5;
+	border-radius: 6px;
+	color: inherit;
+	font: 14px/1.7 ui-monospace, monospace;
+}
+section { margin: 18px 0 22px; }
+#fields, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#fields { margin-top: 9px; }
+button {
+	font: inherit;
+	font-size: 14px;
+	border: 1px solid #c1cfc7;
+	border-radius: 6px;
+	padding: 7px 14px;
+	background: white;
+	color: inherit;
+	cursor: pointer;
+}
+#fields button { padding: 4px 9px; background: #f4f8f5; color: #25543c; }
+button:hover, #fields button:hover { background: #e8f1eb; }
+button[type="submit"] { padding-inline: 26px; color: white; background: #246044; border-color: #246044; }
+button[type="submit"]:hover { background: #16482f; }
+:focus-visible { outline: 2px solid #27794e; outline-offset: 2px; }
+.actions { padding-top: 18px; border-top: 1px solid #e2e8e4; }
+#status { min-height: 1.6em; margin-top: 10px; }
